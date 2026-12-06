@@ -1,3 +1,4 @@
+import argparse
 import os
 
 from dotenv import load_dotenv
@@ -10,14 +11,17 @@ def main():
     if openrouter_api_key is None:
         raise RuntimeError("OPENROUTER_API_KEY is not found.")
 
-    client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=openrouter_api_key)
+    parser = argparse.ArgumentParser(description="BootDev Agent")
+    parser.add_argument("user_prompt", type=str, help="User prompt")
+    args = parser.parse_args()
 
-    user_prompt = "Why is Boot.dev such a great place to learn backend development? Use one paragraph maximum."
-    print(f"User prompt:\n{user_prompt}")
+    print(f"User prompt:\n{args.user_prompt}")
+
+    client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=openrouter_api_key)
 
     response = client.chat.completions.create(
         model="openrouter/free",
-        messages=[{"role": "user", "content": user_prompt}],
+        messages=[{"role": "user", "content": args.user_prompt}],
     )
 
     if response.usage is not None:
