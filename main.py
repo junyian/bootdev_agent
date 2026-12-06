@@ -13,9 +13,11 @@ def main():
 
     parser = argparse.ArgumentParser(description="BootDev Agent")
     parser.add_argument("user_prompt", type=str, help="User prompt")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     args = parser.parse_args()
 
-    print(f"User prompt:\n{args.user_prompt}")
+    if args.verbose:
+        print(f"User prompt:\n{args.user_prompt}")
 
     client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=openrouter_api_key)
 
@@ -26,11 +28,12 @@ def main():
         messages=messages,
     )
 
-    if response.usage is not None:
-        print(f"Prompt tokens: {response.usage.prompt_tokens}")
-        print(f"Response tokens: {response.usage.completion_tokens}")
-    else:
-        raise RuntimeError("no response usage")
+    if args.verbose:
+        if response.usage is not None:
+            print(f"Prompt tokens: {response.usage.prompt_tokens}")
+            print(f"Response tokens: {response.usage.completion_tokens}")
+        else:
+            raise RuntimeError("no response usage")
 
     print(f"Response:\n{response.choices[0].message.content}")
 
