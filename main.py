@@ -1,9 +1,11 @@
 import argparse
+import json
 import os
 
 from dotenv import load_dotenv
 from openai import OpenAI
 
+from call_function import available_functions
 from prompts import system_prompt
 
 
@@ -29,7 +31,10 @@ def main():
     ]
 
     response = client.chat.completions.create(
-        model="openrouter/free", messages=messages, temperature=0
+        model="openrouter/free",
+        messages=messages,
+        temperature=0,
+        tools=available_functions,
     )
 
     if args.verbose:
@@ -39,7 +44,13 @@ def main():
         else:
             raise RuntimeError("no response usage")
 
-    print(f"Response:\n{response.choices[0].message.content}")
+    message = response.choices[0].message
+
+    if message.tool_calls is not None:
+        for tool_call in message.tool_calls:
+            function_args = json.loads(tool_call.function.arguments or "{}")
+            print(f"Calling function: {tool_call.function.name}({function_args}")
+    print(f"Response:\n{message.content}")
 
 
 if __name__ == "__main__":
