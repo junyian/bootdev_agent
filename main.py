@@ -9,7 +9,7 @@ from call_function import available_functions, call_function
 from prompts import system_prompt
 
 
-def main():
+def main() -> None:
     load_dotenv()
     openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
     if openrouter_api_key is None:
@@ -30,30 +30,37 @@ def main():
         {"role": "user", "content": args.user_prompt},
     ]
 
-    response = client.chat.completions.create(
-        model="openrouter/free",
-        messages=messages,
-        temperature=0,
-        tools=available_functions,
-    )
+    for _ in range(20):
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=messages,
+            temperature=0,
+            tools=available_functions,
+        )
 
-    if args.verbose:
-        if response.usage is not None:
-            print(f"Prompt tokens: {response.usage.prompt_tokens}")
-            print(f"Response tokens: {response.usage.completion_tokens}")
+        if args.verbose:
+            if response.usage is not None:
+                print(f"Prompt tokens: {response.usage.prompt_tokens}")
+                print(f"Response tokens: {response.usage.completion_tokens}")
+            else:
+                raise RuntimeError("no response usage")
+
+        message = response.choices[0].message
+        messages.append(message)
+
+        if message.tool_calls is not None:
+            for tool_call in message.tool_calls:
+                function_args = json.loads(tool_call.function.arguments or "{}")
+                print(f"Calling function: {tool_call.function.name}({function_args}")
+                result_message = call_function(tool_call, args.verbose)
+                messages.append(result_message)
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
         else:
-            raise RuntimeError("no response usage")
+            print(f"Response:\n{message.content}")
+            return
 
-    message = response.choices[0].message
-
-    if message.tool_calls is not None:
-        for tool_call in message.tool_calls:
-            function_args = json.loads(tool_call.function.arguments or "{}")
-            print(f"Calling function: {tool_call.function.name}({function_args}")
-            result_message = call_function(tool_call, args.verbose)
-            if args.verbose:
-                print(f"-> {result_message['content']}")
-    print(f"Response:\n{message.content}")
+    print("ERROR: Final response not produced.")
 
 
 if __name__ == "__main__":
